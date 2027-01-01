@@ -26,7 +26,7 @@ The Service Booking Website is a responsive web application that allows users to
 ## Project Structure
 ```text
 Service-Booking-Website/
-│
+├── screenshots/
 ├── index.html
 ├── services.html
 ├── booking.html
@@ -66,3 +66,55 @@ Service-Booking-Website/
 
 ## Conclusion
 This project demonstrates the basic implementation of a service booking system using HTML, CSS, and JavaScript. It provides service browsing, booking, validation, and booking management through a responsive user interface.
+
+
+
+## Task 02 – Implement Booking Form
+
+### Objective
+To implement a service booking form with proper input validation and actionable error messages.
+
+### Tools Used
+- HTML
+- CSS
+- JavaScript
+- CSV
+- Visual Studio Code
+- Google Chrome
+
+### Input Dataset
+Used the supplied practice-data.csv containing 24 records and 5 fields:
+- service_id
+- name
+- duration_min
+- price
+- available_slot
+
+### Implementation
+1. Loaded service information from the supplied CSV file.
+2. Displayed available services in the booking form.
+3. Displayed service duration and price.
+4. Implemented customer name and email validation.
+5. Validated service and available time slot.
+6. Saved successful bookings using browser localStorage.
+7. Displayed success and error messages.
+
+### Validation Testing
+
+| Test | Description | Result |
+|---|---|---|
+| T01 | Normal booking input | PASS |
+| T02 | Empty name | PASS |
+| T03 | Invalid email | PASS |
+
+### Evidence
+Validation screenshots are available in the screenshots folder:
+- T01.png
+- T02.png
+- T03.png
+
+### Assumptions and Limitations
+- Practice data is synthetic.
+- Bookings are stored locally in the browser.
+- No real payment or backend booking system is connected.
+- Available slots are taken from the supplied dataset.

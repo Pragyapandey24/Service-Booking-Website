@@ -57,31 +57,60 @@ async function loadServices() {
 // 2. BOOKING PAGE
 // =====================================
 
+
 async function setupBooking() {
 
     const serviceSelect = document.getElementById("service");
     const slotSelect = document.getElementById("slot");
     const details = document.getElementById("service-details");
     const form = document.getElementById("booking-form");
+    const message = document.getElementById("booking-message");
 
     if (!serviceSelect) return;
 
+    form.setAttribute("novalidate", "");
+
     try {
 
-        // Fetch JSON data
-        const response = await fetch("./mock-input.json");
+        // Load supplied Task 02 CSV data
+        const response = await fetch("./practice-data.csv");
 
         if (!response.ok) {
-            throw new Error("Unable to load JSON");
+            throw new Error("CSV file could not be loaded.");
         }
 
-        const services = await response.json();
+        const csvText = await response.text();
+        const rows = csvText.trim().split(/\r?\n/);
 
-        // Clear loading option
+        const headers = rows[0].split(",").map(h => h.trim());
+
+        const services = rows.slice(1).map(row => {
+            const values = row.split(",");
+
+            const service = {};
+
+            headers.forEach((header, index) => {
+                service[header] = values[index]?.trim();
+            });
+
+            return service;
+        });
+
+        // Validate CSV data
+        if (!services.length || services.some(service =>
+            !service.service_id ||
+            !service.name ||
+            !Number.isFinite(Number(service.duration_min)) ||
+            !Number.isFinite(Number(service.price)) ||
+            !service.available_slot
+        )) {
+            throw new Error("Invalid or incomplete service data.");
+        }
+
+        // Populate service dropdown
         serviceSelect.innerHTML =
             '<option value="">Select a service</option>';
 
-        // Add all services
         services.forEach(service => {
 
             const option = document.createElement("option");
@@ -94,23 +123,23 @@ async function setupBooking() {
 
         });
 
-        // Get service ID from URL
+        // Read selected service from URL
         const params = new URLSearchParams(window.location.search);
         const selectedId = params.get("service");
 
-        if (selectedId) {
+        if (services.some(s => s.service_id === selectedId)) {
             serviceSelect.value = selectedId;
         }
 
-        // Update service details and time slot
+        // Update service details and slot
         function updateService() {
 
             const selected = services.find(
-                service =>
-                    service.service_id === serviceSelect.value
+                s => s.service_id === serviceSelect.value
             );
 
             details.textContent = "";
+            message.textContent = "";
 
             slotSelect.innerHTML =
                 '<option value="">Select a time slot</option>';
@@ -133,51 +162,73 @@ async function setupBooking() {
 
         updateService();
 
-
-        // =====================================
-        // 3. SAVE BOOKING
-        // =====================================
-
+        // Booking form validation
         form.addEventListener("submit", function(event) {
 
             event.preventDefault();
 
+            message.textContent = "";
+            message.style.color = "red";
+
+            const name =
+                document.getElementById("customer-name").value.trim();
+
+            const email =
+                document.getElementById("customer-email").value.trim();
+
             const selected = services.find(
-                service =>
-                    service.service_id === serviceSelect.value
+                s => s.service_id === serviceSelect.value
             );
 
-            if (!selected || !slotSelect.value) {
-                alert("Please select a service and time slot.");
+            // Check service
+            if (!selected) {
+                message.textContent = "Please select a valid service.";
+                serviceSelect.focus();
                 return;
             }
 
+            // Check name
+            if (!/^[A-Za-z][A-Za-z\s'-]{1,59}$/.test(name)) {
+                message.textContent =
+                    "Enter a valid name containing 2–60 letters.";
+                document.getElementById("customer-name").focus();
+                return;
+            }
+
+            // Check email
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                message.textContent =
+                    "Please enter a valid email address.";
+                document.getElementById("customer-email").focus();
+                return;
+            }
+
+            // Check time slot
+            if (slotSelect.value !== selected.available_slot) {
+                message.textContent =
+                    "Please select the available time slot for this service.";
+                slotSelect.focus();
+                return;
+            }
+
+            // Save booking
             const booking = {
 
-                customerName:
-                    document.getElementById("customer-name").value,
-
-                customerEmail:
-                    document.getElementById("customer-email").value,
-
+                customerName: name,
+                customerEmail: email,
                 serviceName: selected.name,
-
                 serviceId: selected.service_id,
-
+                duration: selected.duration_min,
                 price: selected.price,
-
                 timeSlot: slotSelect.value,
-
                 bookingDate: new Date().toLocaleString()
 
             };
 
-            // Get existing bookings
             let bookings = JSON.parse(
                 localStorage.getItem("bookings") || "[]"
             );
 
-            // Save new booking
             bookings.push(booking);
 
             localStorage.setItem(
@@ -185,13 +236,11 @@ async function setupBooking() {
                 JSON.stringify(bookings)
             );
 
-            // Display confirmation
-            document.getElementById("booking-message").textContent =
-                "Booking saved successfully for " +
-                booking.customerName + "!";
+            message.style.color = "green";
+            message.textContent =
+                "Booking saved successfully for " + name + "!";
 
             form.reset();
-
             details.textContent = "";
 
             slotSelect.innerHTML =
@@ -201,8 +250,8 @@ async function setupBooking() {
 
     } catch (error) {
 
-        details.textContent =
-            "Unable to load booking information.";
+        message.textContent =
+            "Unable to load services. Please check the CSV file.";
 
         console.error("Booking Error:", error);
 

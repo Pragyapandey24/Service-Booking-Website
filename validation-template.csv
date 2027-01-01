@@ -1,0 +1,4 @@
+test_id,test_case,expected,observed,pass_fail,evidence
+T01,Normal input,Booking saved,Booking saved successfully,PASS,T01.png
+T02,Missing input,Name error displayed,Name validation error displayed,PASS,T02.png
+T03,Invalid email,Email error displayed,Email validation error displayed,PASS,T03.png
